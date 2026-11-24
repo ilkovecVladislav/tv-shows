@@ -1,5 +1,5 @@
-import type { ShowListProps } from './types';
+import type { ShowListProps, ShowListViewModel } from './types';
 
-export function usePresenter({ shows }: ShowListProps) {
+export function usePresenter({ shows }: ShowListProps): ShowListViewModel {
   return { shows };
 }

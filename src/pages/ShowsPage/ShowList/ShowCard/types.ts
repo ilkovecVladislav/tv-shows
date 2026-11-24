@@ -1,8 +1,15 @@
 import type { Show } from '../../../../types/show';
-import type { usePresenter } from './usePresenter';
 
 export interface ShowCardProps {
   show: Show;
 }
 
-export type ShowCardViewModel = ReturnType<typeof usePresenter>;
+export type ShowCardViewModel = {
+  show: Show;
+  initials: string;
+  variant: number;
+  year: string;
+  rating: string | null;
+  genres: string;
+  summary: string | null;
+};

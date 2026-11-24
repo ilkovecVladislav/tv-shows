@@ -1,7 +1,7 @@
-import type { GenreChipItem, GenreChipsProps } from './types';
+import type { GenreChipItem, GenreChipsProps, GenreChipsViewModel } from './types';
 import { genreVariant } from './utils';
 
-export function usePresenter({ genres, selected, onSelect }: GenreChipsProps) {
+export function usePresenter({ genres, selected, onSelect }: GenreChipsProps): GenreChipsViewModel {
   const items: GenreChipItem[] = [
     { key: 'all', label: 'Все', genre: null, isActive: selected === null, variant: null },
     ...genres.map((genre) => ({

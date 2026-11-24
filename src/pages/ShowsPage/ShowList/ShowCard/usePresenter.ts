@@ -1,7 +1,7 @@
-import type { ShowCardProps } from './types';
+import type { ShowCardProps, ShowCardViewModel } from './types';
 import { initialsOf, trimSummary } from './utils';
 
-export function usePresenter({ show }: ShowCardProps) {
+export function usePresenter({ show }: ShowCardProps): ShowCardViewModel {
   return {
     show,
     initials: initialsOf(show.name),

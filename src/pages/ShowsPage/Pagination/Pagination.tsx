@@ -19,7 +19,7 @@ function Pagination(props: PaginationProps) {
 
       {presenter.items.map((item, index) =>
         typeof item === 'number' ? (
-          item === props.currentPage ? (
+          item === presenter.currentPage ? (
             <span key={item} aria-current="page" {...stylex.props(styles.currentPage)}>
               {item}
             </span>

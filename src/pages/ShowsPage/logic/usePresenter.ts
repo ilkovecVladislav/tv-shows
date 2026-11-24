@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import type { ShowsPageViewModel } from '../types';
 import { useShowSearch } from './useShowSearch';
 
-export function usePresenter() {
+export function usePresenter(): ShowsPageViewModel {
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState<string | null>(null);
   const [page, setPage] = useState(1);

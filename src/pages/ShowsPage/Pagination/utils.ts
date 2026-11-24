@@ -1,4 +1,4 @@
-export type PageItem = number | 'gap';
+import type { PageItem } from './types';
 
 /**
  * Окно страниц вида «1 … 4 5 6 … 12»: всегда первая и последняя,

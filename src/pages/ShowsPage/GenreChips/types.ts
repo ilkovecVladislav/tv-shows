@@ -1,5 +1,3 @@
-import type { usePresenter } from './usePresenter';
-
 export interface GenreChipsProps {
   genres: readonly string[];
   selected: string | null;
@@ -15,4 +13,7 @@ export interface GenreChipItem {
   variant: number | null;
 }
 
-export type GenreChipsViewModel = ReturnType<typeof usePresenter>;
+export type GenreChipsViewModel = {
+  items: readonly GenreChipItem[];
+  handleSelect: (item: GenreChipItem) => void;
+};

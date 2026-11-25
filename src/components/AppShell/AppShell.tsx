@@ -13,48 +13,50 @@ function AppShell() {
 
   return (
     <div {...stylex.props(styles.root)}>
-      <header {...stylex.props(styles.bar)}>
-        <nav aria-label="Основная навигация" {...stylex.props(styles.nav)}>
-          <Link
-            to="/"
-            aria-current={pathname === '/' ? 'page' : undefined}
-            {...stylex.props(styles.link, pathname === '/' && styles.linkActive)}
-          >
-            Поиск
-          </Link>
-          <Link
-            to="/favorites"
-            aria-current={pathname === '/favorites' ? 'page' : undefined}
-            {...stylex.props(styles.link, pathname === '/favorites' && styles.linkActive)}
-          >
-            Избранное
-          </Link>
-        </nav>
-
-        {presenter.user !== null ? (
-          <div {...stylex.props(styles.user)}>
-            <span {...stylex.props(styles.email)}>{presenter.user.email}</span>
-            <button
-              type="button"
-              disabled={presenter.isLoggingOut}
-              onClick={presenter.onLogout}
-              {...stylex.props(styles.button)}
+      <div {...stylex.props(styles.container)}>
+        <header {...stylex.props(styles.bar)}>
+          <nav aria-label="Основная навигация" {...stylex.props(styles.nav)}>
+            <Link
+              to="/"
+              aria-current={pathname === '/' ? 'page' : undefined}
+              {...stylex.props(styles.link, pathname === '/' && styles.linkActive)}
             >
-              {presenter.isLoggingOut ? 'Выходим…' : 'Выйти'}
-            </button>
-          </div>
-        ) : (
-          <Link to="/login" {...stylex.props(styles.button)}>
-            Войти
-          </Link>
+              Поиск
+            </Link>
+            <Link
+              to="/favorites"
+              aria-current={pathname === '/favorites' ? 'page' : undefined}
+              {...stylex.props(styles.link, pathname === '/favorites' && styles.linkActive)}
+            >
+              Избранное
+            </Link>
+          </nav>
+
+          {presenter.user !== null ? (
+            <div {...stylex.props(styles.user)}>
+              <span {...stylex.props(styles.email)}>{presenter.user.email}</span>
+              <button
+                type="button"
+                disabled={presenter.isLoggingOut}
+                onClick={presenter.onLogout}
+                {...stylex.props(styles.button)}
+              >
+                {presenter.isLoggingOut ? 'Выходим…' : 'Выйти'}
+              </button>
+            </div>
+          ) : (
+            <Link to="/login" {...stylex.props(styles.button)}>
+              Войти
+            </Link>
+          )}
+        </header>
+
+        {presenter.logoutError !== null && (
+          <p role="alert" {...stylex.props(styles.logoutError)}>{presenter.logoutError}</p>
         )}
-      </header>
 
-      {presenter.logoutError !== null && (
-        <p role="alert" {...stylex.props(styles.logoutError)}>{presenter.logoutError}</p>
-      )}
-
-      <Outlet />
+        <Outlet />
+      </div>
     </div>
   );
 }

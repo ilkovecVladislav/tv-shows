@@ -7,11 +7,7 @@ const spin = stylex.keyframes({
 
 export const styles = stylex.create({
   page: {
-    minHeight: '100dvh',
-    padding: '56px 32px 72px',
-    backgroundColor: colors.pageTop,
-    backgroundImage:
-      'radial-gradient(70rem 40rem at 110% -10%, rgba(255, 200, 221, 0.5), transparent 60%), radial-gradient(60rem 40rem at -20% 10%, rgba(189, 224, 254, 0.5), transparent 60%), radial-gradient(50rem 30rem at 50% 120%, rgba(205, 180, 219, 0.4), transparent 60%)',
+    padding: '40px 32px 72px',
   },
   header: {
     display: 'flex',

@@ -1,0 +1,18 @@
+import { fetchLogin } from '../../../../api/auth';
+import { useSessionStore } from '../../../../store/session';
+import { loadFavorites } from '../../../../tasks/loadFavorites';
+import { isRecord } from '../../../../utils/json';
+
+/**
+ * Входит по email: сервер ставит сессионную cookie, приложение запоминает
+ * пользователя и сразу загружает его избранное.
+ */
+export async function login(email: string): Promise<void> {
+  const raw = await fetchLogin(email);
+  if (!isRecord(raw) || typeof raw.email !== 'string') {
+    throw new Error('Сервер вернул неожиданный формат ответа');
+  }
+
+  useSessionStore.setState({ user: { email: raw.email } });
+  await loadFavorites();
+}

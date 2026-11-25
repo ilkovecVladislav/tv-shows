@@ -1,4 +1,4 @@
-import type { Show } from '../../../types/show';
+import type { Show } from '../../types/show';
 
 export interface ShowListProps {
   shows: readonly Show[];

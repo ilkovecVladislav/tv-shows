@@ -1,5 +1,7 @@
 import { fetchShowSearch } from '../../../../api/shows';
 import type { Show, ShowSearchParams, ShowSearchResult } from '../../../../types/show';
+import { getNumber, getString, isRecord, toStrings } from '../../../../utils/json';
+import { toShow } from '../../../../utils/show';
 
 /**
  * Use case поиска сериалов: вызывает наш API и валидирует ответ на границе —
@@ -33,36 +35,4 @@ function toSearchResult(raw: unknown): ShowSearchResult | null {
     page,
     totalPages,
   };
-}
-
-function toShow(raw: unknown): Show | null {
-  if (!isRecord(raw)) return null;
-  const id = getNumber(raw.id);
-  if (id === null) return null;
-
-  return {
-    id,
-    name: getString(raw.name) ?? 'Без названия',
-    genres: toStrings(raw.genres),
-    year: getString(raw.year),
-    rating: getNumber(raw.rating),
-    image: getString(raw.image),
-    summary: getString(raw.summary),
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function getString(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() !== '' ? value : null;
-}
-
-function getNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function toStrings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }

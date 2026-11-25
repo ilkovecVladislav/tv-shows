@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors, shadows } from '../../../../tokens.stylex';
+import { colors, shadows } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   card: {
+    position: 'relative',
     display: 'flex',
     flexGrow: 1,
     flexDirection: 'column',
@@ -80,6 +81,41 @@ export const styles = stylex.create({
     fontSize: 13,
     lineHeight: 1.55,
     color: colors.textMuted,
+  },
+  favorite: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 34,
+    height: 34,
+    color: colors.textMuted,
+    cursor: {
+      default: 'pointer',
+      ':disabled': 'not-allowed',
+    },
+    backgroundColor: {
+      default: colors.surface,
+      ':disabled': colors.surface,
+      ':hover': '#f5eef9',
+    },
+    borderWidth: 0,
+    borderRadius: '50%',
+    boxShadow: shadows.card,
+    opacity: {
+      default: 1,
+      ':disabled': 0.55,
+    },
+  },
+  favoriteActive: {
+    color: '#8a5fb0',
+  },
+  favoriteError: {
+    margin: 0,
+    fontSize: 12,
+    color: '#b3261e',
   },
 });
 

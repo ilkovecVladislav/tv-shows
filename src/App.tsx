@@ -1,7 +1,8 @@
-import ShowsPage from './pages/ShowsPage';
+import { RouterProvider } from 'react-router';
+import { router } from './router';
 
 function App() {
-  return <ShowsPage />;
+  return <RouterProvider router={router} />;
 }
 
 export default App;

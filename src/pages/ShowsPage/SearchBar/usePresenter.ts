@@ -1,8 +1,8 @@
 import { useCallback, useId } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import type { SearchBarProps } from './types';
+import type { SearchBarProps, SearchBarViewModel } from './types';
 
-export function usePresenter({ value, onChange, onSubmit }: SearchBarProps) {
+export function usePresenter({ value, onChange, onSubmit }: SearchBarProps): SearchBarViewModel {
   const inputId = useId();
 
   // нативный сабмит формы: Enter ищет сразу, IME-композиция браузером не сабмитится

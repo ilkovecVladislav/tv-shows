@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import type { ShowSearchParams, ShowSearchResult } from '../../../types/show';
+import type { SearchStatus } from '../types';
 import { searchShows } from './tasks/searchShows';
-
-export type SearchStatus = 'idle' | 'loading' | 'success' | 'error';
 
 /** Завершённый запрос; result === null означает ошибку. */
 interface Outcome {

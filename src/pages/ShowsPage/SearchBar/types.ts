@@ -1,4 +1,4 @@
-import type { usePresenter } from './usePresenter';
+import type { ChangeEvent, FormEvent } from 'react';
 
 export interface SearchBarProps {
   value: string;
@@ -6,4 +6,9 @@ export interface SearchBarProps {
   onSubmit: () => void;
 }
 
-export type SearchBarViewModel = ReturnType<typeof usePresenter>;
+export type SearchBarViewModel = {
+  inputId: string;
+  value: string;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  handleChange: (event: ChangeEvent<HTMLInputElement>) => void;
+};

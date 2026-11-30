@@ -1,4 +1,5 @@
 import { fetchShowSearch } from '../api/shows.ts';
+import { knownShows } from '../store.ts';
 import type { Show } from '../types.ts';
 
 const CACHE_TTL_MS = 5 * 60_000;
@@ -33,6 +34,8 @@ export async function searchShows(query: string): Promise<Show[]> {
     if (show !== null) shows.push(show);
   }
 
+  // запоминаем сериалы: по id они позже попадут в чьё-то избранное
+  for (const show of shows) knownShows[show.id] = show;
   cache[key] = { shows, expiresAt: Date.now() + CACHE_TTL_MS };
   return shows;
 }

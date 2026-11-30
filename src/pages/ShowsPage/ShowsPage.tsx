@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import GenreChips from './GenreChips';
 import Pagination from './Pagination';
 import SearchBar from './SearchBar';
+import ShowList from '../../components/ShowList';
 import { styles } from './stylex';
-import ShowList from './ShowList';
 import { usePresenter } from './logic/usePresenter';
 
 function ShowsPage() {
@@ -12,7 +12,7 @@ function ShowsPage() {
 
   return (
     <div {...stylex.props(styles.page)}>
-      <header {...stylex.props(styles.header)}>
+      <div {...stylex.props(styles.header)}>
         <h1 {...stylex.props(styles.title)}>TV Shows Explorer</h1>
         <p {...stylex.props(styles.subtitle)}>
           Поиск сериалов по открытой базе TVmaze
@@ -22,7 +22,7 @@ function ShowsPage() {
           onChange={presenter.onQueryChange}
           onSubmit={presenter.onSubmit}
         />
-      </header>
+      </div>
 
       <main
         aria-busy={presenter.isBusy}

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors } from '../../../tokens.stylex';
+import { colors, motion } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   row: {
@@ -19,7 +19,7 @@ export const styles = stylex.create({
     cursor: 'pointer',
     backgroundColor: {
       default: colors.surface,
-      ':hover': '#f5eef9',
+      ':hover': colors.surfaceHover,
     },
     borderColor: {
       default: colors.surfaceBorder,
@@ -28,13 +28,16 @@ export const styles = stylex.create({
     borderStyle: 'solid',
     borderWidth: 1,
     borderRadius: 999,
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'background-color, border-color, color',
   },
   chipActive: {
     fontWeight: 600,
     borderColor: 'transparent',
   },
   chipActiveNeutral: {
-    backgroundColor: '#e7d5f0',
+    backgroundColor: colors.surfaceActive,
   },
   dot: {
     width: 8,
@@ -43,12 +46,13 @@ export const styles = stylex.create({
   },
 });
 
+// текст на пастельной заливке всегда тёмный: заливка не меняется в тёмной теме
 const palette = stylex.create({
-  thistle: { backgroundColor: colors.thistle },
-  pastelPetal: { backgroundColor: colors.pastelPetal },
-  babyPink: { backgroundColor: colors.babyPink },
-  icyBlue: { backgroundColor: colors.icyBlue },
-  skyBlue: { backgroundColor: colors.skyBlue },
+  thistle: { color: colors.onAccent, backgroundColor: colors.thistle },
+  pastelPetal: { color: colors.onAccent, backgroundColor: colors.pastelPetal },
+  babyPink: { color: colors.onAccent, backgroundColor: colors.babyPink },
+  icyBlue: { color: colors.onAccent, backgroundColor: colors.icyBlue },
+  skyBlue: { color: colors.onAccent, backgroundColor: colors.skyBlue },
 });
 
 /** Заливка активного чипа и цветная точка — порядок повторяет палитру проекта. */

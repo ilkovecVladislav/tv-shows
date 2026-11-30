@@ -1,12 +1,22 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors } from '../../tokens.stylex';
+import { breakpoints, colors, motion } from '../../tokens.stylex';
+import { darkTheme } from '../../themes';
+import type { ColorScheme } from '../../hooks/useSystemColorScheme';
 
 export const styles = stylex.create({
   root: {
     minHeight: '100dvh',
+    color: colors.text,
+    colorScheme: 'light dark',
     backgroundColor: colors.pageTop,
-    backgroundImage:
-      'radial-gradient(70rem 40rem at 110% -10%, rgba(255, 200, 221, 0.5), transparent 60%), radial-gradient(60rem 40rem at -20% 10%, rgba(189, 224, 254, 0.5), transparent 60%), radial-gradient(50rem 30rem at 50% 120%, rgba(205, 180, 219, 0.4), transparent 60%)'
+    backgroundImage: colors.pageGlow
+  },
+  // нативный интерфейс браузера (поля, полоса прокрутки) следует за ручным выбором темы
+  schemeDark: {
+    colorScheme: 'dark'
+  },
+  schemeLight: {
+    colorScheme: 'light'
   },
   container: {
     maxWidth: 1280,
@@ -14,17 +24,27 @@ export const styles = stylex.create({
   },
   bar: {
     display: 'flex',
-    gap: 16,
+    flexWrap: 'wrap',
+    gap: {
+      default: 8,
+      [breakpoints.tablet]: 16
+    },
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '12px 32px'
+    padding: {
+      default: '10px 16px',
+      [breakpoints.tablet]: '12px 32px'
+    }
   },
   nav: {
     display: 'flex',
     gap: 4
   },
   link: {
-    padding: '8px 14px',
+    padding: {
+      default: '8px 14px',
+      '@media (pointer: coarse)': '13px 14px'
+    },
     fontSize: 14,
     fontWeight: 600,
     color: colors.textMuted,
@@ -32,26 +52,45 @@ export const styles = stylex.create({
     textDecoration: 'none',
     backgroundColor: {
       default: 'transparent',
-      ':hover': '#f3eaf7'
+      ':hover': colors.surfaceHover
     },
-    borderRadius: 999
+    borderRadius: 999,
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'background-color, color'
   },
   linkActive: {
-    color: colors.text,
+    color: colors.onAccent,
     backgroundColor: colors.thistle
+  },
+  // на узком экране переносится на свою строку и прижимается вправо
+  actions: {
+    display: 'flex',
+    gap: 12,
+    alignItems: 'center',
+    minWidth: 0,
+    marginInlineStart: 'auto'
   },
   user: {
     display: 'flex',
     gap: 12,
-    alignItems: 'center'
+    alignItems: 'center',
+    minWidth: 0
   },
   email: {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontSize: 14,
     fontWeight: 600,
-    color: colors.text
+    color: colors.text,
+    whiteSpace: 'nowrap'
   },
   button: {
-    padding: '8px 16px',
+    padding: {
+      default: '8px 16px',
+      '@media (pointer: coarse)': '12px 16px'
+    },
     fontSize: 14,
     fontWeight: 600,
     color: colors.text,
@@ -64,7 +103,7 @@ export const styles = stylex.create({
     backgroundColor: {
       default: colors.surface,
       ':disabled': colors.surface,
-      ':hover': '#f5eef9'
+      ':hover': colors.surfaceHover
     },
     borderColor: colors.surfaceBorder,
     borderStyle: 'solid',
@@ -73,17 +112,31 @@ export const styles = stylex.create({
     opacity: {
       default: 1,
       ':disabled': 0.6
-    }
+    },
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'background-color, color, border-color, opacity'
   },
   logoutError: {
-    margin: '0 32px 12px',
+    margin: {
+      default: '0 16px 12px',
+      [breakpoints.tablet]: '0 32px 12px'
+    },
     fontSize: 13,
-    color: '#b3261e'
+    color: colors.danger
   },
   loading: {
-    margin: '56px 32px',
+    margin: {
+      default: '56px 16px',
+      [breakpoints.tablet]: '56px 32px'
+    },
     fontSize: 15,
     color: colors.textMuted,
     textAlign: 'center'
   }
 });
+
+/** Классы темы для корня: тёмная перезаписывает токены, colorScheme настраивает нативный интерфейс браузера. */
+export function themeStyles(theme: ColorScheme) {
+  return theme === 'dark' ? [darkTheme, styles.schemeDark] : styles.schemeLight;
+}

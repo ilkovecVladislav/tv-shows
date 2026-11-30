@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors, shadows } from '../../../tokens.stylex';
+import { colors, motion, shadows } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   card: {
@@ -34,7 +34,7 @@ export const styles = stylex.create({
     height: 'auto',
     aspectRatio: '2 / 3',
     objectFit: 'cover',
-    backgroundColor: '#f3ecf8',
+    backgroundColor: colors.surfaceHover,
   },
   posterFallback: {
     display: 'flex',
@@ -43,7 +43,7 @@ export const styles = stylex.create({
     aspectRatio: '2 / 3',
     fontSize: 40,
     fontWeight: 700,
-    color: '#5d4a66',
+    color: colors.posterText,
   },
   body: {
     display: 'flex',
@@ -67,12 +67,12 @@ export const styles = stylex.create({
     color: colors.textMuted,
   },
   rating: {
-    color: '#8a5fb0',
+    color: colors.accent,
   },
   genres: {
     margin: 0,
     fontSize: 12,
-    color: '#a37fb8',
+    color: colors.accentSoft,
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
   },
@@ -89,8 +89,14 @@ export const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 34,
-    height: 34,
+    width: {
+      default: 34,
+      '@media (pointer: coarse)': 44,
+    },
+    height: {
+      default: 34,
+      '@media (pointer: coarse)': 44,
+    },
     color: colors.textMuted,
     cursor: {
       default: 'pointer',
@@ -99,7 +105,7 @@ export const styles = stylex.create({
     backgroundColor: {
       default: colors.surface,
       ':disabled': colors.surface,
-      ':hover': '#f5eef9',
+      ':hover': colors.surfaceHover,
     },
     borderWidth: 0,
     borderRadius: '50%',
@@ -108,23 +114,26 @@ export const styles = stylex.create({
       default: 1,
       ':disabled': 0.55,
     },
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'color, background-color, opacity',
   },
   favoriteActive: {
-    color: '#8a5fb0',
+    color: colors.accent,
   },
   favoriteError: {
     margin: 0,
     fontSize: 12,
-    color: '#b3261e',
+    color: colors.danger,
   },
 });
 
 const gradients = stylex.create({
-  a: { backgroundImage: 'linear-gradient(135deg, #cdb4db, #a2d2ff)' },
-  b: { backgroundImage: 'linear-gradient(135deg, #ffc8dd, #cdb4db)' },
-  c: { backgroundImage: 'linear-gradient(135deg, #bde0fe, #ffafcc)' },
-  d: { backgroundImage: 'linear-gradient(135deg, #ffafcc, #ffc8dd)' },
-  e: { backgroundImage: 'linear-gradient(135deg, #a2d2ff, #bde0fe)' },
+  a: { backgroundImage: `linear-gradient(135deg, ${colors.thistle}, ${colors.skyBlue})` },
+  b: { backgroundImage: `linear-gradient(135deg, ${colors.pastelPetal}, ${colors.thistle})` },
+  c: { backgroundImage: `linear-gradient(135deg, ${colors.icyBlue}, ${colors.babyPink})` },
+  d: { backgroundImage: `linear-gradient(135deg, ${colors.babyPink}, ${colors.pastelPetal})` },
+  e: { backgroundImage: `linear-gradient(135deg, ${colors.skyBlue}, ${colors.icyBlue})` },
 });
 
 /** Пастельные градиенты для постеров-заглушек. */

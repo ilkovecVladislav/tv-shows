@@ -1,15 +1,21 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors } from '../../tokens.stylex';
+import { breakpoints, colors, motion } from '../../tokens.stylex';
 
 export const styles = stylex.create({
   page: {
     maxWidth: 1044,
-    padding: '40px 32px 72px',
+    padding: {
+      default: '24px 16px 56px',
+      [breakpoints.tablet]: '40px 32px 72px',
+    },
     margin: '0 auto',
   },
   title: {
     margin: '0 0 24px',
-    fontSize: 32,
+    fontSize: {
+      default: 28,
+      [breakpoints.tablet]: 32,
+    },
     fontWeight: 700,
     lineHeight: 1.15,
     color: colors.text,
@@ -36,13 +42,16 @@ export const styles = stylex.create({
     padding: '10px 28px',
     fontSize: 14,
     fontWeight: 600,
-    color: colors.text,
+    color: colors.onAccent,
     cursor: 'pointer',
     backgroundColor: {
       default: colors.thistle,
-      ':hover': '#c1a2d1',
+      ':hover': colors.accentHover,
     },
     borderWidth: 0,
     borderRadius: 999,
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'background-color',
   },
 });

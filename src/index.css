@@ -22,9 +22,10 @@ body {
     'Helvetica Neue',
     Arial,
     sans-serif;
-  background-color: #fdfbff;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* длинные слова переносятся, а не расширяют страницу на телефоне */
+  overflow-wrap: break-word;
 }
 
 img {
@@ -32,6 +33,12 @@ img {
   max-width: 100%;
 }
 
+/*
+ * Стили StyleX лежат в каскадных слоях, а это правило — вне слоёв и всегда побеждает.
+ * Поэтому сброс кнопки не трогает font-size и font-weight: иначе он перебил бы
+ * значения из stylex.ts. Размеры кнопкам задаются только через StyleX.
+ */
 button {
-  font: inherit;
+  font-family: inherit;
+  line-height: inherit;
 }

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors, shadows } from '../../../tokens.stylex';
+import { colors, motion, shadows } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   search: {
@@ -24,6 +24,9 @@ export const styles = stylex.create({
       default: shadows.search,
       ':focus-within': shadows.searchFocus,
     },
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'border-color, box-shadow',
   },
   icon: {
     flexShrink: 0,

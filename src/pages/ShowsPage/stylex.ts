@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { colors } from '../../tokens.stylex';
+import { breakpoints, colors, motion } from '../../tokens.stylex';
 
 const spin = stylex.keyframes({
   to: { rotate: '1turn' },
@@ -7,7 +7,10 @@ const spin = stylex.keyframes({
 
 export const styles = stylex.create({
   page: {
-    padding: '40px 32px 72px',
+    padding: {
+      default: '24px 16px 56px',
+      [breakpoints.tablet]: '40px 32px 72px',
+    },
   },
   header: {
     display: 'flex',
@@ -20,7 +23,10 @@ export const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: 40,
+    fontSize: {
+      default: 32,
+      [breakpoints.tablet]: 40,
+    },
     fontWeight: 700,
     lineHeight: 1.15,
     color: colors.text,
@@ -34,6 +40,9 @@ export const styles = stylex.create({
   content: {
     maxWidth: 1044,
     margin: '0 auto',
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'opacity',
   },
   refreshing: {
     opacity: 0.6,
@@ -61,14 +70,17 @@ export const styles = stylex.create({
     padding: '10px 28px',
     fontSize: 14,
     fontWeight: 600,
-    color: colors.text,
+    color: colors.onAccent,
     cursor: 'pointer',
     backgroundColor: {
       default: colors.thistle,
-      ':hover': '#c1a2d1',
+      ':hover': colors.accentHover,
     },
     borderWidth: 0,
     borderRadius: 999,
+    transitionTimingFunction: motion.easeOut,
+    transitionDuration: motion.duration,
+    transitionProperty: 'background-color',
   },
   resultsMeta: {
     margin: '0 0 20px',

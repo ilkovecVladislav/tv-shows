@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFeatureFlags } from '../../../../lib/FeatureFlags';
 import { useFavoritesStore } from '../../../../store/favorites';
 import { useSessionStore } from '../../../../store/session';
 import type { ShowCardProps, ShowCardViewModel } from '../types';
@@ -9,6 +10,7 @@ import { removeFavorite } from './tasks/removeFavorite';
 export function usePresenter({ show }: ShowCardProps): ShowCardViewModel {
   const isFavorite = useFavoritesStore((state) => state.shows.some((item) => item.id === show.id));
   const canFavorite = useSessionStore((state) => state.user !== null);
+  const flags = useFeatureFlags();
   const [isFavoritePending, setIsFavoritePending] = useState(false);
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
@@ -25,14 +27,15 @@ export function usePresenter({ show }: ShowCardProps): ShowCardViewModel {
     }
   };
 
+  // какие элементы карточки показывать, решают фича-флаги сервера: выключенный флаг убирает элемент
   return {
     show,
     initials: initialsOf(show.name),
     variant: show.id % 5,
     year: show.year ?? '—',
-    rating: show.rating !== null ? show.rating.toFixed(1) : null,
-    genres: show.genres.join(' · '),
-    summary: trimSummary(show.summary),
+    rating: flags.showCardRating && show.rating !== null ? show.rating.toFixed(1) : null,
+    genres: flags.showCardGenres ? show.genres.join(' · ') : '',
+    summary: flags.showCardSummary ? trimSummary(show.summary) : null,
     isFavorite,
     canFavorite,
     isFavoritePending,

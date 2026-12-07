@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useSystemColorScheme } from '../../../hooks/useSystemColorScheme';
+import { connectFlags } from '../../../lib/FeatureFlags';
 import { useSessionStore } from '../../../store/session';
 import { useThemeStore } from '../../../store/theme';
 import type { AppShellViewModel } from '../types';
@@ -17,6 +18,9 @@ export function usePresenter(): AppShellViewModel {
   const [isReady, setIsReady] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  // поток фича-флагов открывается вместе с приложением: карточки рендерятся уже с актуальными значениями
+  useEffect(() => connectFlags(), []);
 
   // сессия восстанавливается один раз при старте приложения
   useEffect(() => {

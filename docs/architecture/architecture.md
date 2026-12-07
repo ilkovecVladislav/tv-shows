@@ -16,6 +16,7 @@ src/
 ├── components/             # GLOBAL reusable UI (kit); used across pages
 ├── tasks/                  # GLOBAL reusable use cases (business logic), verb-named
 ├── store/                  # state management (Redux / MobX / Zustand), minimal global state
+├── lib/                    # integrations with external APIs, browser APIs, SDKs, protocols
 ├── api/                    # ky client (client.ts), transport wrappers, and low-level API glue
 ├── hooks/                  # reusable non-presenter hooks (useDebounce, …)
 ├── utils/                  # global pure utilities
@@ -27,6 +28,9 @@ src/
 - `src/tasks/` holds reusable business use cases shared across different
   components/pages. Single-use tasks live inside their component's
   `logic/tasks/`.
+- `src/lib/` holds self-contained integration modules (e.g., `Location/`,
+  `ResizeManager/`, `Storage/`, `PushNotifications/`, `KeyboardManager/`) that
+  hide third-party SDKs, browser APIs, and protocols behind a clean interface.
 
 ## 2. Dependency direction & inversion (Core Principle)
 
@@ -38,8 +42,10 @@ that changes less frequently — never the reverse.
 flowchart TD
     V[View: ComponentName.tsx] -->|contract: ViewModel| P[Presenter: usePresenter.ts]
     P -->|contract: Task signature| T[Tasks: use cases]
+    P -->|uses adapters / hooks| L[Lib: integrations]
     P -->|read / subscribe| S[Store: global entities]
     T -->|get / set| S
+    T -->|calls| L
     T -->|calls| A[API & transport adapters]
 ```
 
@@ -49,8 +55,11 @@ flowchart TD
   - **Business Logic layer** (`Tasks` + `Store`) must **never** import from
     `Presenter` or `View`.
 - **No circular dependencies**: imports must form a strict directed acyclic
-  graph (tree). Never create circular imports between components, hooks, or
-  tasks.
+  graph (tree). Never create circular imports between components, hooks, tasks,
+  or `lib/` modules.
+- **Design from the consumer interface first**: when creating a task or a `lib/`
+  module, define how the caller wants to consume it before writing the
+  implementation. Never let low-level library details dictate the public API.
 - **Dependency Inversion (DIP) via contracts**:
   - **View ↔ Presenter**: `View` defines the minimal, UI-ready `ViewModel`
     contract (`value`, `options`, `onChange`, `isDisabled`, `isLoading`).
@@ -59,9 +68,9 @@ flowchart TD
   - **Presenter ↔ Task**: `usePresenter` calls a task via a clean input/output
     contract (returning data or throwing/returning errors) without knowing how
     data is fetched (HTTP, WebSocket, SSE, or cache).
-  - **External libraries & transports**: wrap third-party transport SDKs (e.g.,
-    `socket.io`, SSE, HTTP clients) behind an adapter module in `src/api/`
-    exposing a narrow interface so swapping libraries affects only the adapter.
+  - **Consumers ↔ `lib/`**: presenters and tasks consume ready-to-use methods or
+    hooks from `src/lib/<ModuleName>/` without coupling to browser APIs,
+    third-party SDKs, or raw response formats.
 
 ## 3. Component anatomy
 
@@ -92,7 +101,53 @@ ComponentName/
   `hooks/`, `utils/`).
 - Component folders are `PascalCase`.
 
-## 4. Where do components, tasks, and state live?
+## 4. `src/lib/` layer (External & Browser Integrations)
+
+Place code in `src/lib/` whenever your project integrates with **browser APIs**
+(geolocation, `localStorage`, viewport resize, online status, keyboard events),
+**third-party SDKs** (Google Maps, Firebase, APNs), or **external
+protocols/APIs** where the business logic cares only about the integration
+outcome, not how it is obtained.
+
+### Module anatomy (`Core` vs `Adapters`)
+
+```
+src/lib/ModuleName/
+├── index.ts                # public API: re-exports adapters and core utilities
+├── types.ts                # module types (raw DTOs, normalized models, options)
+├── core/                   # framework-agnostic, stable primitives (rarely change)
+│   └── lowLevelAction.ts   # thin wrappers over browser APIs / SDKs returning raw or general data
+└── adapters/               # consumer-specific shapes & React bindings (change more often)
+    ├── normalizeData.ts    # pure converters from raw SDK responses to app-specific shapes
+    ├── runFlow.ts          # plain JS orchestrators combining core calls + converters
+    └── useModuleHook.ts    # React hooks (loading/error states or useSyncExternalStore)
+```
+
+- **`core/` (Stable Core)**:
+  - Contains universal, framework-agnostic JS/TS functions that wrap browser
+    APIs or SDK calls (e.g., `getCurrentCoordinates`, `getAddressByCoordinates`,
+    `getCurrentWidth`).
+  - Must have **zero React dependencies** so it can be reused across tasks,
+    presenters, or even different frameworks.
+  - Changes very rarely; protected from UI/form requirement churn.
+- **`adapters/` (Consumer Adapters)**:
+  - Adapts `core/` capabilities to specific consumer requirements (e.g.,
+    converting raw geocoding responses into specific address fields, or exposing
+    React hooks like `useGetCurrentAddress` and `useCurrentWidth`).
+  - `adapters/` may depend on `core/`, **never** the reverse (`core/` must never
+    import from `adapters/`).
+  - Separate React-specific hooks (state wrappers, `useSyncExternalStore`) from
+    plain JS functions inside `adapters/` so tasks can call plain JS functions
+    while presenters can use either hooks or plain functions.
+- **Subscribing React to external browser/SDK state**:
+  - When a `lib/` adapter exposes reactive external state (e.g., window width,
+    online status, external store), prefer React's
+    `useSyncExternalStore(subscribe, getSnapshot)` so components re-render only
+    when the snapshot value actually changes.
+  - Provide non-reactive getter functions alongside reactive hooks for one-off
+    reads (e.g., inside click handlers).
+
+## 5. Where do components, tasks, and state live?
 
 ### Components and tasks (by reuse scope)
 
@@ -138,17 +193,17 @@ layers depend on it. Keep it as small and passive as possible:
     (`fetch`), business flows, or async side effects inside `src/store/`. Tasks
     execute requests and update the store via simple setters/actions.
 
-## 5. VIPER layers in Simple Architecture
+## 6. VIPER layers in Simple Architecture
 
 - **View (`ComponentName.tsx`)** — JSX only. Allowed logic: conditional
   rendering, list mapping, trivial JSX-local expressions. Consumes a clean
   `ViewModel` contract from `usePresenter()`. No business logic, no effects, no
-  direct HTTP or store calls.
-- **Presenter (`usePresenter.ts`)** — bridge between View and Tasks/Store.
+  direct HTTP, browser API, or store calls.
+- **Presenter (`usePresenter.ts`)** — bridge between View and Tasks/Store/Lib.
   Accepts component `props` (when needed), manages local UI and component data
-  state (`loading`, `error`, local lists), calls tasks on user events or
-  lifecycle effects, handles environment-specific navigation (**Router**), and
-  returns the `ViewModel` consumed by the view.
+  state (`loading`, `error`, local lists), consumes `lib/` adapter hooks or
+  calls tasks on user events/lifecycle effects, handles environment-specific
+  navigation (**Router**), and returns the `ViewModel` consumed by the view.
   - **Sub-hooks**: when presenter logic grows, split into sub-hooks (`1–2` in
     `logic/`, `3+` in `logic/hooks/`). Sub-hooks return plain data/handlers, not
     JSX.
@@ -158,17 +213,18 @@ layers depend on it. Keep it as small and passive as possible:
     **verb** (`login`, `logout`, `buyItem`, `publishPost`,
     `loadHomePageVideos`).
   - **Zero React dependency**: never import React, hooks, or router utilities
-    inside `tasks/`. Tasks must remain framework-agnostic.
+    inside `tasks/`. Tasks may call framework-agnostic functions from
+    `src/lib/`.
   - **Direct store access (when global state is needed)**: tasks read/update
     global state directly via the store instance (`store.dispatch` /
     `store.getState` in Redux, store methods in MobX, `useStore.getState()` /
     `setState()` in Zustand) without middleware wrappers like `redux-thunk` or
     `redux-saga`.
   - **Composition**: a task can call other tasks (e.g. `logout` calls
-    `unsubscribePush`) and API abstractions (`src/api/`).
+    `unsubscribePush`), `src/lib/` non-React functions, and `src/api/`.
   - If a task grows large, turn `taskName.ts` into a folder `taskName/` with an
     entry `taskName.ts` (or `index.ts`) and helper files.
-- **Entity (`src/store/`)** — minimal domain state (ideally ~10 global entities
+- **Entity (`src/store/`)** — minimal domain state (ideally \~10 global entities
   across the entire app) and simple state-updating reducers/actions/methods.
 - **Router (`src/router.tsx` + navigation in Presenter)** — central route table
   in `src/router.tsx`; imperative redirects happen in `usePresenter.ts` after a
@@ -177,39 +233,42 @@ layers depend on it. Keep it as small and passive as possible:
 - **Types (`types.ts`)** — define component `Props` and export the presenter
   return type (`ViewModel`) from `types.ts`.
 
-## 6. Import rule (strict)
+## 7. Import rule (strict)
 
-- Import **only** from a component's `index.ts`.
-- Never import a component's internals from outside that component folder
-  (`./Content/Content.tsx`, `./Content/logic/usePresenter.ts` are forbidden from
-  outside).
-- Inside a component folder, direct relative imports are allowed.
-- Tasks may import from `src/store/`, `src/api/`, `src/utils/`, `src/types/`,
-  and other tasks in `src/tasks/`, never from React or View/Presenter layers.
+- Import **only** from a component's `index.ts` or a `lib/` module's `index.ts`.
+- Never import a component's or `lib/` module's internals from outside its
+  folder (`./Content/Content.tsx`, `./Content/logic/usePresenter.ts`, or
+  `@/lib/Location/core/getCurrentCoordinates` are forbidden from outside).
+- Inside a component or `lib/` module folder, direct relative imports are
+  allowed (respecting `adapters/` → `core/` direction inside `lib/`).
+- Tasks may import from `src/store/`, `src/lib/` (non-React exports only),
+  `src/api/`, `src/utils/`, `src/types/`, and other tasks in `src/tasks/`, never
+  from React or View/Presenter layers.
 
-## 7. Routing and HTTP
+## 8. Routing and HTTP
 
 - **Routing**: one central file `src/router.tsx`. Pages are folders in
   `src/pages/PageName/` with the same anatomy as components. Imperative
   navigation (e.g. redirect after `await logout()`) is triggered inside
   `usePresenter.ts`, never inside a task.
 - **HTTP & Transports**: a single configured `ky` client lives in
-  `src/api/client.ts`. Low-level request/API and transport adapters (HTTP,
-  WebSocket, SSE) live in `src/api/`. Tasks call `src/api/` functions rather
-  than coupling directly to transport libraries, headers, or protocols.
+  `src/api/client.ts`. Low-level request/API helpers live in `src/api/`, while
+  full-featured external SDK/browser/protocol integrations live in `src/lib/`.
+  Tasks and `lib/` core modules call `src/api/` functions rather than coupling
+  directly to transport details.
 
-## 8. Size limits
+## 9. Size limits
 
 - **`usePresenter.ts` (and sub-hooks) and `tasks/` files**: **≤ 120 lines
-  each**. When a presenter approaches the limit, extract sub-hooks or pure
-  helpers into `utils.ts`. When a task approaches the limit, split it into
-  sub-tasks or convert the task file into a folder of focused files (`≤ 120`
-  lines each).
+  each**. When a presenter approaches the limit, extract sub-hooks, move
+  external integration logic into `src/lib/`, or extract pure helpers into
+  `utils.ts`. When a task approaches the limit, split it into sub-tasks or
+  convert the task file into a folder of focused files (`≤ 120` lines each).
 - **Views (`ComponentName.tsx`), styles (`stylex.ts`), types (`types.ts`), and
   `utils.ts`**: no hard 120-line limit for now. Keep them readable and split
   when it genuinely improves clarity.
 
-## 9. Reference examples
+## 10. Reference examples
 
 ### Example A: Global state mutation (`LogoutButton`)
 
@@ -336,7 +395,52 @@ export function usePresenter(): HomeVideosViewModel {
 }
 ```
 
-## 10. Examples & promotion path
+### Example C: `src/lib/` module with `core/` and `adapters/` (`ResizeManager`)
+
+```ts
+// src/lib/ResizeManager/core/width.ts
+export function getCurrentWidth(): number {
+  return window.innerWidth;
+}
+
+export function subscribeWidth(callback: () => void): () => void {
+  window.addEventListener('resize', callback);
+  return () => window.removeEventListener('resize', callback);
+}
+```
+
+```ts
+// src/lib/ResizeManager/adapters/useCurrentWidth.ts
+import { useSyncExternalStore } from 'react';
+import { getCurrentWidth, subscribeWidth } from '../core/width';
+
+export function useCurrentWidth(): number {
+  return useSyncExternalStore(subscribeWidth, getCurrentWidth);
+}
+```
+
+```ts
+// src/lib/ResizeManager/adapters/useIsDesktop.ts
+import { useSyncExternalStore } from 'react';
+import { getCurrentWidth, subscribeWidth } from '../core/width';
+
+export function getIsDesktop(): boolean {
+  return getCurrentWidth() >= 1024;
+}
+
+export function useIsDesktop(): boolean {
+  return useSyncExternalStore(subscribeWidth, getIsDesktop);
+}
+```
+
+```ts
+// src/lib/ResizeManager/index.ts
+export { getCurrentWidth } from './core/width';
+export { useCurrentWidth } from './adapters/useCurrentWidth';
+export { getIsDesktop, useIsDesktop } from './adapters/useIsDesktop';
+```
+
+## 11. Examples & promotion path
 
 Profile page with one non-reusable block, local tasks, and one page-local
 reusable block:
@@ -379,11 +483,13 @@ flowchart LR
     D --> E
 ```
 
-## 11. Non-goals
+## 12. Non-goals
 
 - No Feature-Sliced Design, Atomic Design, or other named architectures.
-- No barrel files beyond each component's `index.ts`.
+- No barrel files beyond each component's and `lib/` module's `index.ts`.
 - No circular dependencies between modules, components, or tasks.
+- No direct browser API or third-party SDK coupling inside `View` or
+  `usePresenter.ts` when it can be encapsulated in `src/lib/`.
 - No network requests, async thunks, or business logic inside `src/store/`;
   store contains only global entities and simple `get`/`set` state updates.
 - No store middleware wrappers (`redux-thunk`, `redux-saga`) for business flows;

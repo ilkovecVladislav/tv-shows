@@ -30,3 +30,8 @@ export interface ShowSearchResult {
   page: number;
   totalPages: number;
 }
+
+/** Фича-флаги карточки сериала: имя флага → показывать ли элемент карточки. */
+export type FeatureFlagName = 'showCardGenres' | 'showCardRating' | 'showCardSummary';
+
+export type FeatureFlags = Record<FeatureFlagName, boolean>;

@@ -9,10 +9,10 @@ import { isRecord } from '../../../../utils/json';
  */
 export async function login(email: string): Promise<void> {
   const raw = await fetchLogin(email);
-  if (!isRecord(raw) || typeof raw.email !== 'string') {
+  if (!isRecord(raw) || typeof raw.email !== 'string' || typeof raw.isAdmin !== 'boolean') {
     throw new Error('Сервер вернул неожиданный формат ответа');
   }
 
-  useSessionStore.setState({ user: { email: raw.email } });
+  useSessionStore.setState({ user: { email: raw.email, isAdmin: raw.isAdmin } });
   await loadFavorites();
 }

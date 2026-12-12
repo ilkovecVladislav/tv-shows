@@ -1,3 +1,4 @@
+import { trackEvent } from '../../../../lib/Analytics';
 import { useSystemColorScheme } from '../../../../hooks/useSystemColorScheme';
 import { useThemeStore } from '../../../../store/theme';
 import type { ThemeToggleViewModel } from '../types';
@@ -12,6 +13,10 @@ export function usePresenter(): ThemeToggleViewModel {
   return {
     scheme,
     label: scheme === 'dark' ? 'Переключить на светлую тему' : 'Переключить на тёмную тему',
-    handleToggle: () => setThemePreference(nextThemePreference(scheme, systemScheme)),
+    handleToggle: () => {
+      // переключение всегда идёт на схему, противоположную показанной
+      trackEvent('theme_change', { from: scheme, to: scheme === 'dark' ? 'light' : 'dark' });
+      setThemePreference(nextThemePreference(scheme, systemScheme));
+    },
   };
 }

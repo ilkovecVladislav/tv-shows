@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { trackEvent } from '../../../lib/Analytics';
 import type { ShowSearchParams, ShowSearchResult } from '../../../types/show';
 import type { SearchStatus } from '../types';
 import { searchShows } from './tasks/searchShows';
@@ -42,10 +43,17 @@ export function useShowSearch(selection: ShowSearchParams) {
     const controller = new AbortController();
     searchShows(request, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setOutcome({ attempt, request, result });
+        if (!controller.signal.aborted) {
+          setOutcome({ attempt, request, result });
+          // пустая выдача — отдельное событие: запрос, по которому ничего не нашлось
+          if (result.totalFound === 0) trackEvent('search_empty', { query, genre });
+        }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setOutcome({ attempt, request, result: null });
+        if (!controller.signal.aborted) {
+          setOutcome({ attempt, request, result: null });
+          trackEvent('request_failed', { source: 'search' });
+        }
       });
 
     return () => {

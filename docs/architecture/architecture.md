@@ -16,10 +16,10 @@ src/
 ├── components/             # GLOBAL reusable UI (kit); used across pages
 ├── tasks/                  # GLOBAL reusable use cases (business logic), verb-named
 ├── store/                  # state management (Redux / MobX / Zustand), minimal global state
-├── lib/                    # integrations with external APIs, browser APIs, SDKs, protocols
+├── lib/                    # integrations with external APIs, browser APIs, SDKs, protocols & domain toolkits
 ├── api/                    # ky client (client.ts), transport wrappers, and low-level API glue
 ├── hooks/                  # reusable non-presenter hooks (useDebounce, …)
-├── utils/                  # global pure utilities
+├── utils/                  # global atomic pure utilities (1 function = 1 file, verb-named)
 └── types/                  # shared types
 ```
 
@@ -29,8 +29,12 @@ src/
   components/pages. Single-use tasks live inside their component's
   `logic/tasks/`.
 - `src/lib/` holds self-contained integration modules (e.g., `Location/`,
-  `ResizeManager/`, `Storage/`, `PushNotifications/`, `KeyboardManager/`) that
-  hide third-party SDKs, browser APIs, and protocols behind a clean interface.
+  `ResizeManager/`, `BrowserStorage/`, `PushNotifications/`, `KeyboardManager/`)
+  and cohesive domain-level utility modules (e.g., `DateFormat/`) that hide
+  third-party SDKs, browser APIs, protocols, or multi-function domain toolkits
+  behind a clean interface.
+- `src/utils/` is for atomic, standalone pure helpers reused globally. Never
+  turn it into a catch-all `utils.ts` dump.
 
 ## 2. Dependency direction & inversion (Core Principle)
 
@@ -47,6 +51,10 @@ flowchart TD
     T -->|get / set| S
     T -->|calls| L
     T -->|calls| A[API & transport adapters]
+    U[Utils: cross-cutting pure helpers] -.->|used by any layer| V
+    U -.-> P
+    U -.-> T
+    U -.-> L
 ```
 
 - **Presentation depends on Business Logic**:
@@ -54,12 +62,18 @@ flowchart TD
     evolves, so it depends on the **Business Logic layer** (`Tasks` + `Store`).
   - **Business Logic layer** (`Tasks` + `Store`) must **never** import from
     `Presenter` or `View`.
+- **Utility functions are a cross-cutting tool, not a new layer**:
+  - Any layer (`View`, `Presenter`, `Tasks`, `Lib`) may use pure utility
+    functions to simplify reading and writing code.
+  - Utilities must **never** import from `View`, `Presenter`, `Tasks`, or
+    `Store` (to avoid circular dependencies).
 - **No circular dependencies**: imports must form a strict directed acyclic
   graph (tree). Never create circular imports between components, hooks, tasks,
-  or `lib/` modules.
-- **Design from the consumer interface first**: when creating a task or a `lib/`
-  module, define how the caller wants to consume it before writing the
-  implementation. Never let low-level library details dictate the public API.
+  utilities, or `lib/` modules.
+- **Design from the consumer interface first**: when creating a task, a utility
+  function, or a `lib/` module, define how the caller wants to consume it before
+  writing the implementation. Never let low-level details dictate the public
+  API.
 - **Dependency Inversion (DIP) via contracts**:
   - **View ↔ Presenter**: `View` defines the minimal, UI-ready `ViewModel`
     contract (`value`, `options`, `onChange`, `isDisabled`, `isLoading`).
@@ -82,18 +96,19 @@ ComponentName/
 ├── ComponentName.tsx       # view: JSX + JSX-only logic (conditional rendering, mapping)
 ├── types.ts                # all types for this component (props, view-model)
 ├── stylex.ts               # styles (stylex.create); all styles for this component
-├── utils.ts                # optional pure helpers for this component
-└── logic/                  # component logic layer (presenter, sub-hooks, local tasks)
+└── logic/                  # component logic layer (presenter, sub-hooks, local tasks, utils)
     ├── usePresenter.ts     # component presenter (bridge between View and Tasks)
     ├── useSubHook.ts       # optional sub-hooks (or logic/hooks/ if 3+)
+    ├── utils/              # local utility functions for this component's logic
+    │   └── findNextItem.ts # 1 function = 1 file (or SRP-grouped noun file)
     └── tasks/              # optional single-use business tasks for this component
         └── doSomething.ts  # or doSomething/ folder if split into multiple files
 ```
 
-- For simple components without local tasks or sub-hooks, `usePresenter.ts` may
-  live either at the component root or inside `logic/usePresenter.ts` — keep it
-  consistent within a feature; once sub-hooks or local `tasks/` appear, group
-  them under `logic/`.
+- For simple components without local tasks, sub-hooks, or utils,
+  `usePresenter.ts` may live either at the component root or inside
+  `logic/usePresenter.ts` — keep it consistent within a feature; once sub-hooks,
+  `utils/`, or local `tasks/` appear, group them under `logic/`.
 - Views use **default export**. `index.ts` is a single-line re-export.
 - Do not prefix technical files with the component name (`types.ts`, not
   `Content.types.ts`). The folder already scopes them.
@@ -104,10 +119,11 @@ ComponentName/
 ## 4. `src/lib/` layer (External & Browser Integrations)
 
 Place code in `src/lib/` whenever your project integrates with **browser APIs**
-(geolocation, `localStorage`, viewport resize, online status, keyboard events),
-**third-party SDKs** (Google Maps, Firebase, APNs), or **external
-protocols/APIs** where the business logic cares only about the integration
-outcome, not how it is obtained.
+(geolocation, `localStorage`, `sessionStorage`, viewport resize, online status,
+keyboard events), **third-party SDKs** (Google Maps, Firebase, APNs), **external
+protocols/APIs**, or **cohesive multi-function domain utility toolkits** (e.g.,
+date formatting/calendar rules, `BrowserStorage`) where consumers care only
+about the outcome, not the implementation details.
 
 ### Module anatomy (`Core` vs `Adapters`)
 
@@ -147,7 +163,50 @@ src/lib/ModuleName/
   - Provide non-reactive getter functions alongside reactive hooks for one-off
     reads (e.g., inside click handlers).
 
-## 5. Where do components, tasks, and state live?
+## 5. Utility functions (`utils`) — Readability First
+
+Utility functions are small, focused helper functions (data conversion,
+transformation, array lookup, calculation) that simplify writing and—even more
+importantly—**reading** code. Code is read dozens of times more often than it is
+written; extracting even a 3-line expression behind a clear function name lets
+readers scan intent immediately without parsing low-level details or nested
+ternaries.
+
+- **Extract aggressively for readability (even without reuse)**:
+  - If a calculation, array search, or data normalization can be extracted into
+    a named utility function, extract it—even if it is only 3 lines long and
+    used in a single place.
+  - Utilities contain **zero business logic** (business workflows belong in
+    `tasks/`).
+  - Extracting helpers naturally keeps `usePresenter.ts` and tasks under the
+    120-line limit and supports TDD (define signature + unit tests first).
+- **Avoid a monolithic `utils.ts` file**:
+  - Never dump unrelated helpers into a single `utils.ts` file. Monolithic
+    utility files violate Single Responsibility (SRP), obscure what is exported
+    vs internal, drag unrelated imports into every consumer, and frequently
+    cause **circular dependencies**.
+- **File organization & naming rules**:
+  - **Default rule — `1 function = 1 file`**: name the file after the function
+    using a **verb** (`findNextItem.ts`, `hasPrevItem.ts`, `convertPrice.ts`,
+    `buildRequestParams.ts`, `normalizeBooks.ts`).
+  - **SRP grouping exception**: multiple small functions may share one file only
+    when they serve a single cohesive goal around one entity/concept (e.g.,
+    `currentTab.ts` exporting `getCurrentTab` and `setCurrentTab`). Name such
+    files with a **domain noun** describing the subject, never a generic tool
+    name like `utils.ts`.
+- **Placement across layers**:
+  - **Presenter layer**: store component-specific helpers inside
+    `ComponentName/logic/utils/`.
+  - **Tasks layer**: keep small single-use helpers in the task file while it
+    stays well under 120 lines; when a task grows, convert `taskName.ts` into a
+    folder `taskName/` with `index.ts` (or `taskName.ts`) and helper files right
+    next to it (no nested `utils/` folder needed unless there are many files).
+  - **Lib & Global**: when multiple reusable utilities belong to a single domain
+    or browser integration (e.g., `DateFormat/`, `BrowserStorage/`), promote
+    them into a module under `src/lib/<DomainName>/`. Use `src/utils/` only for
+    standalone, cross-domain atomic helpers.
+
+## 6. Where do components, tasks, and state live?
 
 ### Components and tasks (by reuse scope)
 
@@ -193,7 +252,7 @@ layers depend on it. Keep it as small and passive as possible:
     (`fetch`), business flows, or async side effects inside `src/store/`. Tasks
     execute requests and update the store via simple setters/actions.
 
-## 6. VIPER layers in Simple Architecture
+## 7. VIPER layers in Simple Architecture
 
 - **View (`ComponentName.tsx`)** — JSX only. Allowed logic: conditional
   rendering, list mapping, trivial JSX-local expressions. Consumes a clean
@@ -201,7 +260,8 @@ layers depend on it. Keep it as small and passive as possible:
   direct HTTP, browser API, or store calls.
 - **Presenter (`usePresenter.ts`)** — bridge between View and Tasks/Store/Lib.
   Accepts component `props` (when needed), manages local UI and component data
-  state (`loading`, `error`, local lists), consumes `lib/` adapter hooks or
+  state (`loading`, `error`, local lists), delegates data
+  transformations/lookups to `logic/utils/`, consumes `lib/` adapter hooks or
   calls tasks on user events/lifecycle effects, handles environment-specific
   navigation (**Router**), and returns the `ViewModel` consumed by the view.
   - **Sub-hooks**: when presenter logic grows, split into sub-hooks (`1–2` in
@@ -221,10 +281,11 @@ layers depend on it. Keep it as small and passive as possible:
     `setState()` in Zustand) without middleware wrappers like `redux-thunk` or
     `redux-saga`.
   - **Composition**: a task can call other tasks (e.g. `logout` calls
-    `unsubscribePush`), `src/lib/` non-React functions, and `src/api/`.
+    `unsubscribePush`), `src/lib/` non-React functions, helper functions, and
+    `src/api/`.
   - If a task grows large, turn `taskName.ts` into a folder `taskName/` with an
-    entry `taskName.ts` (or `index.ts`) and helper files.
-- **Entity (`src/store/`)** — minimal domain state (ideally \~10 global entities
+    entry `index.ts` (or `taskName.ts`) and helper files (`≤ 120` lines each).
+- **Entity (`src/store/`)** — minimal domain state (ideally ~10 global entities
   across the entire app) and simple state-updating reducers/actions/methods.
 - **Router (`src/router.tsx` + navigation in Presenter)** — central route table
   in `src/router.tsx`; imperative redirects happen in `usePresenter.ts` after a
@@ -233,7 +294,7 @@ layers depend on it. Keep it as small and passive as possible:
 - **Types (`types.ts`)** — define component `Props` and export the presenter
   return type (`ViewModel`) from `types.ts`.
 
-## 7. Import rule (strict)
+## 8. Import rule (strict)
 
 - Import **only** from a component's `index.ts` or a `lib/` module's `index.ts`.
 - Never import a component's or `lib/` module's internals from outside its
@@ -245,7 +306,7 @@ layers depend on it. Keep it as small and passive as possible:
   `src/api/`, `src/utils/`, `src/types/`, and other tasks in `src/tasks/`, never
   from React or View/Presenter layers.
 
-## 8. Routing and HTTP
+## 9. Routing and HTTP
 
 - **Routing**: one central file `src/router.tsx`. Pages are folders in
   `src/pages/PageName/` with the same anatomy as components. Imperative
@@ -257,18 +318,18 @@ layers depend on it. Keep it as small and passive as possible:
   Tasks and `lib/` core modules call `src/api/` functions rather than coupling
   directly to transport details.
 
-## 9. Size limits
+## 10. Size limits
 
-- **`usePresenter.ts` (and sub-hooks) and `tasks/` files**: **≤ 120 lines
-  each**. When a presenter approaches the limit, extract sub-hooks, move
-  external integration logic into `src/lib/`, or extract pure helpers into
-  `utils.ts`. When a task approaches the limit, split it into sub-tasks or
+- **`usePresenter.ts` (and sub-hooks), `tasks/`, and `utils/` files**: **≤ 120
+  lines each**. When a presenter approaches the limit, extract sub-hooks, move
+  calculations/lookups into `logic/utils/`, or move external integration logic
+  into `src/lib/`. When a task approaches the limit, split it into sub-tasks or
   convert the task file into a folder of focused files (`≤ 120` lines each).
-- **Views (`ComponentName.tsx`), styles (`stylex.ts`), types (`types.ts`), and
-  `utils.ts`**: no hard 120-line limit for now. Keep them readable and split
-  when it genuinely improves clarity.
+- **Views (`ComponentName.tsx`), styles (`stylex.ts`), and `types.ts`**: no hard
+  120-line limit for now. Keep them readable and split when it genuinely
+  improves clarity.
 
-## 10. Reference examples
+## 11. Reference examples
 
 ### Example A: Global state mutation (`LogoutButton`)
 
@@ -440,10 +501,52 @@ export { useCurrentWidth } from './adapters/useCurrentWidth';
 export { getIsDesktop, useIsDesktop } from './adapters/useIsDesktop';
 ```
 
-## 11. Examples & promotion path
+### Example D: Task split into a folder with helper files (`loadBooks`)
 
-Profile page with one non-reusable block, local tasks, and one page-local
-reusable block:
+```ts
+// Books/logic/tasks/loadBooks/buildRequestParams.ts
+import type { BookFilters } from '../../../types';
+
+export function buildRequestParams(
+  filters: BookFilters,
+  page: number
+): URLSearchParams {
+  const params = new URLSearchParams({ page: String(page) });
+  if (filters.query) params.set('q', filters.query);
+  return params;
+}
+```
+
+```ts
+// Books/logic/tasks/loadBooks/normalizeBooks.ts
+import type { Book, RawBookDto } from '../../../types';
+
+export function normalizeBooks(raw: RawBookDto[]): Book[] {
+  return raw.map(item => ({ id: item.id, title: item.book_title }));
+}
+```
+
+```ts
+// Books/logic/tasks/loadBooks/index.ts
+import { api } from '@/api/books';
+import type { Book, BookFilters } from '../../../types';
+import { buildRequestParams } from './buildRequestParams';
+import { normalizeBooks } from './normalizeBooks';
+
+export async function loadBooks(
+  filters: BookFilters,
+  page: number
+): Promise<Book[]> {
+  const params = buildRequestParams(filters, page);
+  const raw = await api.fetchBooks(params);
+  return normalizeBooks(raw);
+}
+```
+
+## 12. Examples & promotion path
+
+Profile page with one non-reusable block, local tasks, local presenter utils,
+and one page-local reusable block:
 
 ```
 pages/ProfilePage/
@@ -453,6 +556,8 @@ pages/ProfilePage/
 ├── stylex.ts
 ├── logic/
 │   ├── usePresenter.ts
+│   ├── utils/
+│   │   └── formatProfileStats.ts # local presenter helper (1 function = 1 file)
 │   └── tasks/
 │       └── updateAvatar.ts       # used only by ProfilePage
 ├── Banner/                       # used only by ProfilePage
@@ -483,16 +588,13 @@ flowchart LR
     D --> E
 ```
 
-## 12. Non-goals
+## 13. Non-goals
 
 - No Feature-Sliced Design, Atomic Design, or other named architectures.
-- No barrel files beyond each component's and `lib/` module's `index.ts`.
-- No circular dependencies between modules, components, or tasks.
+- No barrel files beyond each component's, task folder's, and `lib/` module's
+  `index.ts`.
+- No monolithic `utils.ts` files that mix unrelated helpers and create circular
+  dependencies.
+- No circular dependencies between modules, components, tasks, or utilities.
 - No direct browser API or third-party SDK coupling inside `View` or
   `usePresenter.ts` when it can be encapsulated in `src/lib/`.
-- No network requests, async thunks, or business logic inside `src/store/`;
-  store contains only global entities and simple `get`/`set` state updates.
-- No store middleware wrappers (`redux-thunk`, `redux-saga`) for business flows;
-  tasks are plain functions accessing the store directly when needed.
-- No speculative abstractions: do not create new feature/task/helper files or
-  folders before a real need appears.

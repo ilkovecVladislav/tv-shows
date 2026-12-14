@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { trackEvent } from '../../../../lib/Analytics';
 import { useFeatureFlags } from '../../../../lib/FeatureFlags';
 import { useFavoritesStore } from '../../../../store/favorites';
 import { useSessionStore } from '../../../../store/session';
@@ -15,13 +16,16 @@ export function usePresenter({ show }: ShowCardProps): ShowCardViewModel {
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
   const onToggleFavorite = async () => {
+    const removing = isFavorite;
+    trackEvent(removing ? 'favorite_remove' : 'favorite_add', { showId: show.id, title: show.name });
     setIsFavoritePending(true);
     setFavoriteError(null);
     try {
-      if (isFavorite) await removeFavorite(show.id);
+      if (removing) await removeFavorite(show.id);
       else await addFavorite(show);
     } catch {
       setFavoriteError('Не удалось обновить избранное');
+      trackEvent('request_failed', { source: 'favorite', action: removing ? 'remove' : 'add' });
     } finally {
       setIsFavoritePending(false);
     }

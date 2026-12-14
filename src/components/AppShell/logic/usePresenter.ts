@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useSystemColorScheme } from '../../../hooks/useSystemColorScheme';
+import { startAnalytics, trackEvent, usePageViews } from '../../../lib/Analytics';
 import { connectFlags } from '../../../lib/FeatureFlags';
 import { useSessionStore } from '../../../store/session';
 import { useThemeStore } from '../../../store/theme';
@@ -27,13 +28,21 @@ export function usePresenter(): AppShellViewModel {
     restoreSession().then(() => setIsReady(true));
   }, []);
 
+  // аналитика ждёт ухода со страницы, чтобы отправить накопленные события; кто вошёл, она спрашивает у стора
+  useEffect(() => startAnalytics({ getUser: () => useSessionStore.getState().user }), []);
+
+  // начало визита и просмотры — после восстановления сессии, чтобы событие принадлежало вошедшему пользователю
+  usePageViews(pathname, isReady);
+
   const onLogout = async () => {
+    trackEvent('logout_click', {});
     setIsLoggingOut(true);
     setLogoutError(null);
     try {
       await logout();
     } catch {
       setLogoutError('Не удалось выйти. Проверьте подключение к сети.');
+      trackEvent('request_failed', { source: 'logout' });
     } finally {
       setIsLoggingOut(false);
     }

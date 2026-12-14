@@ -1,3 +1,4 @@
+import { trackEvent } from '../../../lib/Analytics';
 import { useFavoritesStore } from '../../../store/favorites';
 import { useSessionStore } from '../../../store/session';
 import { loadFavorites } from '../../../tasks/loadFavorites';
@@ -15,5 +16,15 @@ export function usePresenter(): FavoritesPageViewModel {
   else if (status !== 'success') state = { kind: status === 'error' ? 'error' : 'loading' };
   else state = shows.length === 0 ? { kind: 'empty' } : { kind: 'list', shows };
 
-  return { state, onRetry: loadFavorites };
+  const handleRetry = () => {
+    trackEvent('retry_click', { target: 'favorites' });
+    void loadFavorites();
+  };
+
+  return {
+    state,
+    onRetry: handleRetry,
+    onLoginClick: () => trackEvent('cta_click', { cta: 'favorites_login' }),
+    onFindShowClick: () => trackEvent('cta_click', { cta: 'favorites_find_show' }),
+  };
 }

@@ -41,7 +41,8 @@
         "**/stylex.ts",
         "**/*.stylex.ts",
         "**/types.ts",
-        "**/types/**"
+        "**/types/**",
+        "server/app.ts"
       ],
       "rules": {
         "max-lines": "off"

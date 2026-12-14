@@ -32,7 +32,7 @@ test('вход: email обрезается и приводится к нижне
   });
 
   assert.equal(status, 200);
-  assert.deepEqual(body, { email: 'alice@example.com' });
+  assert.deepEqual(body, { email: 'alice@example.com', isAdmin: false });
   assert.match(setCookie ?? '', /^session=[^;]+; Path=\/; HttpOnly; Secure; SameSite=Lax$/);
   assert.match(cookie ?? '', /^session=[^;]+$/);
 });
@@ -46,15 +46,15 @@ test('вход без корректного email отклоняется и н�
 });
 
 test('кто я: гость получает null, вошедший — свой email; выход завершает сессию', async () => {
-  assert.deepEqual((await call('GET', '/api/auth/me')).body, { email: null });
+  assert.deepEqual((await call('GET', '/api/auth/me')).body, { email: null, isAdmin: false });
 
   const { cookie } = await call('POST', '/api/auth/login', { json: { email: 'alice@example.com' } });
-  assert.deepEqual((await call('GET', '/api/auth/me', { cookie })).body, { email: 'alice@example.com' });
+  assert.deepEqual((await call('GET', '/api/auth/me', { cookie })).body, { email: 'alice@example.com', isAdmin: false });
 
   const logout = await call('POST', '/api/auth/logout', { cookie });
   assert.equal(logout.status, 204);
   assert.match(logout.setCookie ?? '', /^session=; Max-Age=0; .*HttpOnly/);
-  assert.deepEqual((await call('GET', '/api/auth/me', { cookie })).body, { email: null });
+  assert.deepEqual((await call('GET', '/api/auth/me', { cookie })).body, { email: null, isAdmin: false });
 });
 
 test('гость не может ни посмотреть, ни изменить избранное', async () => {

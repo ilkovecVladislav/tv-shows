@@ -1,4 +1,5 @@
 import { fetchFavorites } from '../api/favorites';
+import { trackEvent } from '../lib/Analytics';
 import { useFavoritesStore } from '../store/favorites';
 import { isRecord } from '../utils/json';
 import { toShow } from '../utils/show';
@@ -19,5 +20,6 @@ export async function loadFavorites(): Promise<void> {
     useFavoritesStore.setState({ shows, status: 'success' });
   } catch {
     useFavoritesStore.setState({ status: 'error' });
+    trackEvent('request_failed', { source: 'favorites' });
   }
 }

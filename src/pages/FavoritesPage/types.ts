@@ -11,4 +11,7 @@ export type FavoritesState =
 export type FavoritesPageViewModel = {
   state: FavoritesState;
   onRetry: () => void;
+  /** ссылки-призывы: «Войти» для гостя и «Найти сериал» в пустом списке */
+  onLoginClick: () => void;
+  onFindShowClick: () => void;
 };

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { trackEvent } from '../../../lib/Analytics';
 import type { ShowsPageViewModel } from '../types';
 import { useShowSearch } from './useShowSearch';
 
@@ -10,9 +11,26 @@ export function usePresenter(): ShowsPageViewModel {
   const search = useShowSearch({ query, genre, page });
   const { result } = search;
 
+  // одно событие на устоявшийся запрос, а не на каждый символ: поиск идёт с debounce
+  useEffect(() => {
+    if (search.searchedQuery !== '') trackEvent('search', { query: search.searchedQuery });
+  }, [search.searchedQuery]);
+
   const handleGenreSelect = (next: string | null) => {
-    setGenre(next !== null && next === genre ? null : next);
+    const selected = next !== null && next === genre ? null : next;
+    trackEvent('genre_select', { genre: selected });
+    setGenre(selected);
     setPage(1);
+  };
+
+  const handlePageChange = (next: number) => {
+    trackEvent('page_change', { from: result.page, to: next });
+    setPage(next);
+  };
+
+  const handleRetry = () => {
+    trackEvent('retry_click', { target: 'search' });
+    search.retry();
   };
 
   return {
@@ -30,8 +48,8 @@ export function usePresenter(): ShowsPageViewModel {
     shows: result.shows,
     currentPage: result.page,
     totalPages: result.totalPages,
-    onPageChange: setPage,
-    onRetry: search.retry,
+    onPageChange: handlePageChange,
+    onRetry: handleRetry,
     onGenreSelect: handleGenreSelect,
   };
 }

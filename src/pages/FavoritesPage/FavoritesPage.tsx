@@ -15,7 +15,7 @@ function FavoritesPage() {
       {state.kind === 'guest' && (
         <p role="status" {...stylex.props(styles.hint)}>
           Войдите, чтобы сохранять сериалы в избранное.{' '}
-          <Link to="/login" {...stylex.props(styles.link)}>Войти</Link>
+          <Link to="/login" onClick={presenter.onLoginClick} {...stylex.props(styles.link)}>Войти</Link>
         </p>
       )}
 
@@ -38,7 +38,8 @@ function FavoritesPage() {
 
       {state.kind === 'empty' && (
         <p role="status" {...stylex.props(styles.hint)}>
-          Пока ничего не добавлено. <Link to="/" {...stylex.props(styles.link)}>Найти сериал</Link>
+          Пока ничего не добавлено.{' '}
+          <Link to="/" onClick={presenter.onFindShowClick} {...stylex.props(styles.link)}>Найти сериал</Link>
         </p>
       )}
 

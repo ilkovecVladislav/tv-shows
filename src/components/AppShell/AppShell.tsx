@@ -7,6 +7,7 @@ import { usePresenter } from './logic/usePresenter';
 function AppShell() {
   const presenter = usePresenter();
   const { pathname } = presenter;
+  const isAnalytics = pathname.startsWith('/analytics');
 
   // корень рендерится всегда: тема должна применяться и до проверки сессии
   return (
@@ -29,6 +30,16 @@ function AppShell() {
               >
                 Избранное
               </Link>
+              {/* аналитика — только администраторам: остальным ссылка не нужна */}
+              {presenter.user?.isAdmin === true && (
+                <Link
+                  to="/analytics"
+                  aria-current={isAnalytics ? 'page' : undefined}
+                  {...stylex.props(styles.link, isAnalytics && styles.linkActive)}
+                >
+                  Аналитика
+                </Link>
+              )}
             </nav>
 
             <div {...stylex.props(styles.actions)}>
